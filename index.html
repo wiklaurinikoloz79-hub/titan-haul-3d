@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>TITAN HAUL 3D — Open-World Truck & Trailer Simulator</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Splash / Launch Overlay -->
+  <div id="splash-screen" class="splash">
+    <div class="splash-card">
+      <div class="splash-badge">OPEN-WORLD 3D SIMULATOR</div>
+      <h1>TITAN HAUL <span>OPEN ROAD</span></h1>
+      <p>
+        16 km² seamless world • 6 Heavy Trucks &amp; 6 Trailers • Realistic Articulated Physics •
+        Dynamic Weather, Mud, Snow &amp; Day/Night • AI Traffic &amp; Company Empire
+      </p>
+      <div class="splash-controls-hint">
+        <span><b>Desktop:</b> WASD/Arrows Drive • Space Brake • T Hitch • L Lights • Q/E Signals • C Cam • M Map</span>
+        <span><b>Mobile:</b> Touch Wheel / Buttons / Tilt Gyro • Drag Screen to Look Around</span>
+      </div>
+      <button id="btn-start-drive" class="btn-launch">ENGINE START — DRIVE NOW</button>
+    </div>
+  </div>
+
+  <!-- Top HUD Bar -->
+  <header class="hud-top">
+    <div class="hud-left">
+      <div id="minimap-wrap" title="Click to open World Map (M)">
+        <canvas id="minimap-canvas" width="136" height="136"></canvas>
+        <span class="minimap-tag">MAP</span>
+      </div>
+      <div class="status-cluster">
+        <div class="status-row">
+          <span class="pill cash" id="hud-cash">$15,000</span>
+          <span class="pill" id="hud-time">09:30 • CLEAR</span>
+          <span class="pill surface" id="hud-surface">ASPHALT</span>
+          <span class="pill fps" id="fps-pill">60 FPS</span>
+        </div>
+        <div class="bars-row">
+          <div class="bar-item"><span>FUEL</span><div class="bar-track"><div id="bar-fuel" class="bar-fill fuel"></div></div></div>
+          <div class="bar-item"><span>TRUCK</span><div class="bar-track"><div id="bar-health" class="bar-fill health"></div></div></div>
+          <div class="bar-item"><span>CLEAN</span><div class="bar-track"><div id="bar-clean" class="bar-fill clean"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <button id="btn-jobs" class="hud-btn accent">📦 Jobs</button>
+      <button id="btn-company" class="hud-btn">🏢 Garage</button>
+      <button id="btn-map-open" class="hud-btn">🗺 Map</button>
+      <button id="btn-cam" class="hud-btn">📷 Chase</button>
+      <button id="btn-settings" class="hud-btn">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Active Mission / Parking Progress Banner -->
+  <div id="mission-banner" class="mission-banner" style="display:none;">
+    <span id="mission-text">Cargo Mission</span>
+    <div class="parking-track"><div id="parking-bar" class="parking-fill"></div></div>
+    <button id="btn-cancel-job" class="btn-mini">Cancel</button>
+  </div>
+
+  <!-- Contextual Station Action Prompt -->
+  <button id="btn-station-action" class="station-prompt" style="display:none;">⛽ Refuel</button>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Center-Bottom Speedometer & Truck Switches -->
+  <div class="hud-bottom-center">
+    <div class="dash-cluster">
+      <div class="speed-box">
+        <span id="hud-speed">0</span>
+        <small>KM/H</small>
+      </div>
+      <div class="gear-box" id="hud-gear">N</div>
+    </div>
+    <div class="switch-bar">
+      <button id="btn-ind-left" class="sw-btn" title="Left Indicator (Q)">◀</button>
+      <button id="btn-hazard" class="sw-btn" title="Hazards (X)">⚠</button>
+      <button id="btn-ind-right" class="sw-btn" title="Right Indicator (E)">▶</button>
+      <button id="btn-lights" class="sw-btn" title="Headlights (L)">💡</button>
+      <button id="btn-highbeam" class="sw-btn" title="High Beams (K)">🔆</button>
+      <button id="btn-wipers" class="sw-btn" title="Wipers (P)">🌧</button>
+      <button id="btn-hitch" class="sw-btn" title="Attach/Detach Trailer (T)">🔗</button>
+      <button id="btn-cruise" class="sw-btn" title="Cruise Control (U)">⏱</button>
+      <button id="btn-handbrake" class="sw-btn" title="Parking Brake (Space)">🅿</button>
+      <button id="btn-engine" class="sw-btn on" title="Engine Start/Stop (I)">🔑</button>
+    </div>
+  </div>
+
+  <!-- Left Steering Controls (Wheel / Buttons / Tilt) -->
+  <div id="steering-wheel-wrap" class="touch-left">
+    <div id="touch-wheel" class="steering-wheel">
+      <div class="wheel-ring"></div>
+      <div class="wheel-spoke-h"></div>
+      <div class="wheel-spoke-v"></div>
+      <div class="wheel-hub">TITAN</div>
+    </div>
+  </div>
+
+  <div id="steering-buttons-wrap" class="touch-left" style="display:none;">
+    <button id="btn-steer-left" class="steer-pad">◀</button>
+    <button id="btn-steer-right" class="steer-pad">▶</button>
+  </div>
+
+  <div id="tilt-indicator" class="touch-left tilt-box" style="display:none;">
+    <span>📱 TILT STEERING</span>
+    <button id="btn-tilt-cal" class="btn-mini">Calibrate Center</button>
+  </div>
+
+  <!-- Right Touch Pedals & Horn -->
+  <div class="touch-right">
+    <button id="btn-horn" class="horn-btn" title="Air Horn (H)">📣</button>
+    <div class="pedals-row">
+      <button id="pedal-brake" class="pedal brake">BRAKE<br><small>REV</small></button>
+      <button id="pedal-gas" class="pedal gas">GAS</button>
+    </div>
+  </div>
+
+  <!-- JOBS MODAL -->
+  <div id="modal-jobs" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>📦 Cargo Contracts &amp; Freight Market</h2>
+        <button class="close-x" data-close-modal>✕</button>
+      </div>
+      <div class="modal-toolbar">
+        <button id="free-drive-toggle-btn" class="btn-secondary">Free Drive Mode: OFF</button>
+        <button id="btn-refresh-jobs" class="btn-primary">🔄 Refresh Contracts</button>
+      </div>
+      <div id="jobs-list" class="modal-scroll list-grid"></div>
+    </div>
+  </div>
+
+  <!-- COMPANY / GARAGE / CUSTOMIZATION MODAL -->
+  <div id="modal-company" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>🏢 Trucking Company &amp; Garage</h2>
+        <button class="close-x" data-close-modal>✕</button>
+      </div>
+      <div id="company-summary" class="company-summary"></div>
+      <div class="tab-bar">
+        <button class="tab-btn active" data-company-tab="fleet">🚚 Dealership &amp; Fleet</button>
+        <button class="tab-btn" data-company-tab="custom">🎨 Paint, Plates &amp; Upgrades</button>
+        <button class="tab-btn" data-company-tab="empire">👨‍✈️ Garages &amp; AI Drivers</button>
+      </div>
+      <div id="company-body" class="modal-scroll"></div>
+    </div>
+  </div>
+
+  <!-- WORLD MAP MODAL -->
+  <div id="modal-map" class="modal-overlay">
+    <div class="modal-box map-modal">
+      <div class="modal-header">
+        <h2>🗺 Open-World GPS Map (Tap to Set Waypoint • Tap Purple Garage to Fast-Travel)</h2>
+        <button class="close-x" data-close-modal>✕</button>
+      </div>
+      <div class="modal-toolbar">
+        <button id="map-zoom-in" class="btn-secondary">➕ Zoom In</button>
+        <button id="map-zoom-out" class="btn-secondary">➖ Zoom Out</button>
+        <button id="map-center-player" class="btn-secondary">🎯 Center Truck</button>
+        <button id="map-clear-wp" class="btn-secondary">✖ Clear Waypoint</button>
+      </div>
+      <canvas id="worldmap-canvas" width="900" height="620"></canvas>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="modal-settings" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>⚙️ Settings, Graphics &amp; Environment</h2>
+        <button class="close-x" data-close-modal>✕</button>
+      </div>
+      <div id="settings-body" class="modal-scroll"></div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
